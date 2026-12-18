@@ -98,7 +98,7 @@
     #gateCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .gate-title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 16px; pointer-events: none; }
     #gateTitle {
-      font-size: clamp(44px, 11vw, 132px); font-weight: 900; line-height: 1.1; margin: 0; padding: 0 .1em;
+      font-size: clamp(33px, 8.25vw, 99px); font-weight: 900; line-height: 1.1; margin: 0; padding: 0 .1em;
       background: linear-gradient(90deg, #a64dff, #2f8cff, #00d9ff, #2ee86a, #ffd400, #ff7a00, #ff2e88, #a64dff); background-size: 200% 100%;
       -webkit-background-clip: text; background-clip: text; color: transparent;
       opacity: 0; filter: blur(30px); transform: scale(1.12); letter-spacing: .3em;
@@ -965,7 +965,7 @@
   }
   function gateTick() {
     const now = performance.now(), f = Math.min(3, (now - gate.last) / 16.7); gate.last = now;
-    const ctx = gate.ctx, W = gate.W, H = gate.H, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.44;
+    const ctx = gate.ctx, W = gate.W, H = gate.H, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.33;
     if (!W) { gateResize(); return; }
     ctx.setTransform(gate.dpr, 0, 0, gate.dpr, 0, 0);
     if (gate.phase === "scope") {
