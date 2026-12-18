@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaleidoscope</title>
+  <meta name="description" content="Kaleidoscope — 대칭, 확률, 에너지, 빛, 패턴, 크기. 과학을 바라보는 여섯 가지 렌즈.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07080d; --surface: #10121b; --text: #eceef5; --muted: #8f97ab; --border: #20243a;
+      --accent: #b066ff; --accent-soft: #1d1836; --accent-2: #4fd1c5;
+      --l-sym: #a64dff; --l-wave: #2f8cff; --l-color: #ff2e88; --l-flow: #00e0b4;
+      --stage: #04050a; --hdr: 88px;
+      --stage-h: max(340px, calc(100svh - var(--hdr) - 215px));
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Noto Sans KR", system-ui, sans-serif; background: radial-gradient(1100px 520px at 50% 0, #151030 0%, transparent 70%) fixed, var(--bg); color: var(--text); line-height: 1.7; word-break: keep-all; }
+    a { color: var(--accent); }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; letter-spacing: .03em; }
+    sub, sup { font-size: .72em; }
+
+    header { position: fixed; top: 0; left: 0; right: 0; z-index: 20; transition: opacity 1s ease; background: rgba(7, 8, 13, .72); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+    .bar { position: relative; max-width: 1080px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .lens-btn { width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; display: grid; place-items: center; }
+    .lens-btn svg { width: 40px; height: 40px; overflow: visible; filter: drop-shadow(0 0 6px rgba(176, 102, 255, .35)); }
+    .lens-btn .ring, .lens-btn .blades { transform-box: fill-box; transform-origin: center; transition: transform .9s cubic-bezier(.3, 1.4, .5, 1); }
+    .lens-btn .blades line { transition: stroke .4s; }
+    .lens-btn:hover .ring { transform: rotate(30deg); }
+    .lens-open .lens-btn .ring { transform: rotate(300deg); }
+    .lens-open .lens-btn .blades { transform: rotate(-150deg) scale(.72); }
+    .lens-menu { position: absolute; top: calc(100% + 6px); right: 12px; width: min(300px, calc(100vw - 24px)); display: grid; gap: 10px; pointer-events: none; }
+    .lens-open .lens-menu { pointer-events: auto; }
+    .lm-item { position: relative; overflow: hidden; background: rgba(16, 18, 27, .94); backdrop-filter: blur(10px); border: 1px solid color-mix(in srgb, var(--lens) 55%, transparent); border-radius: 16px; padding: 12px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .5), 0 0 22px color-mix(in srgb, var(--lens) 22%, transparent);
+      transform-origin: calc(100% - 10px) -40px; transform: rotate(-70deg) scale(.4); opacity: 0; transition: transform .35s ease, opacity .25s ease; }
+    .lens-open .lm-item { transform: none; opacity: 1; transition: transform .75s cubic-bezier(.25, 1.35, .45, 1), opacity .4s ease; }
+    .lens-open .lm-item:nth-child(1) { transition-delay: .12s; } .lens-open .lm-item:nth-child(2) { transition-delay: .26s; } .lens-open .lm-item:nth-child(3) { transition-delay: .4s; }
+    .lm-item::before { content: ""; position: absolute; inset: -80% 45% 40% -30%; background: radial-gradient(circle, color-mix(in srgb, var(--lens) 35%, transparent), transparent 70%); pointer-events: none; }
+    .lm-item .num { position: relative; font-size: 12px; color: var(--lens); font-weight: 700; }
+    .lm-item h3 { position: relative; font-size: 19px; font-weight: 900; margin: 0 0 8px; }
+    .lm-item .links { position: relative; display: flex; flex-wrap: wrap; gap: 6px; }
+    .lm-item .links a { font-size: 13px; text-decoration: none; padding: 3px 11px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--lens) 55%, transparent); color: var(--text); }
+    .lm-item .links a:hover, .lm-item .links a.active { background: color-mix(in srgb, var(--lens) 25%, transparent); border-color: var(--lens); }
+    .logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 900; font-size: 19px; color: var(--text); text-decoration: none; letter-spacing: .01em; }
+    .logo svg { width: 26px; height: 26px; }
+
+    main { padding: var(--hdr) 0 80px; }
+    .page { max-width: 1080px; margin: 0 auto; padding: 36px 16px 0; }
+    .page[data-page="home"] { max-width: none; padding: 0; }
+    .page[hidden] { display: none; }
+    .eyebrow { font-size: 13px; color: var(--lens, var(--accent)); display: block; margin-bottom: 6px; font-weight: 700; }
+    h1 { font-size: clamp(26px, 5vw, 36px); font-weight: 900; line-height: 1.3; margin-bottom: 8px; }
+    h2 { font-size: 18px; margin: 28px 0 10px; }
+    h3 { font-size: 16px; margin-bottom: 6px; }
+    .lead { color: var(--muted); font-size: 16px; max-width: 760px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13.5px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .lab { --ar: 1; display: grid; grid-template-columns: minmax(0, calc(var(--stage-h) * var(--ar))) 320px; justify-content: center; gap: 16px; align-items: start; margin-top: 18px; }
+    .lab > :first-child { min-width: 0; }
+    .stage-wrap { position: relative; }
+    .zoom-btns { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; }
+    .zoom-btns button { width: 38px; height: 38px; padding: 0; border-radius: 50%; font-size: 18px; background: rgba(16, 18, 27, .8); }
+    .stage { width: 100%; display: block; border-radius: 16px; background: var(--stage); border: 1px solid var(--border); touch-action: none; }
+    .panel { display: grid; gap: 14px; }
+    button, .btn { font: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 14px; border-radius: 10px; text-decoration: none; }
+    button.on { background: color-mix(in srgb, var(--lens, var(--accent)) 16%, var(--surface)); color: var(--lens, var(--accent)); border-color: var(--lens, var(--accent)); font-weight: 700; }
+    button.primary { background: var(--lens, var(--accent)); border-color: var(--lens, var(--accent)); color: #0a0b10; font-weight: 700; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips button { font-size: 13px; padding: 5px 11px; border-radius: 999px; }
+    .ctrl label { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--muted); margin-bottom: 2px; }
+    .ctrl label b { color: var(--text); }
+    input[type=range] { width: 100%; accent-color: var(--lens, var(--accent)); }
+    input[type=text] { font: inherit; width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); min-width: 0; }
+    .switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; cursor: pointer; }
+    .switch input { width: 18px; height: 18px; accent-color: var(--lens, var(--accent)); }
+    .readout { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--lens, var(--accent)) 12%, var(--surface)); }
+    .readout .big { font-size: 22px; font-weight: 900; color: var(--lens, var(--accent)); line-height: 1.3; }
+    .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 14px; }
+    .kv dt { color: var(--muted); }
+    .tip { margin-top: 16px; padding: 12px 16px; border-radius: 12px; border-left: 4px solid var(--lens, var(--accent)); background: var(--surface); font-size: 14.5px; }
+    .tip b { color: var(--lens, var(--accent)); }
+
+    [data-lens="sym"] { --lens: var(--l-sym); } [data-lens="wave"] { --lens: var(--l-wave); }
+    [data-lens="flow"] { --lens: var(--l-flow); }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+    .meter { height: 10px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; margin-top: 8px; }
+    .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--lens), #fff); transition: width .4s ease; }
+
+    /* 홈: 대문 */
+    body.intro header { opacity: 0; pointer-events: none; }
+    .gate { position: relative; height: 100vh; height: 100svh; margin-top: calc(-1 * var(--hdr)); overflow: hidden; background: #04050a; cursor: pointer; }
+    #gateCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .gate-title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 16px; pointer-events: none; }
+    #gateTitle {
+      font-size: clamp(44px, 11vw, 132px); font-weight: 900; line-height: 1.1; margin: 0; padding: 0 .1em;
+      background: linear-gradient(90deg, #a64dff, #2f8cff, #00d9ff, #2ee86a, #ffd400, #ff7a00, #ff2e88, #a64dff); background-size: 200% 100%;
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      opacity: 0; filter: blur(30px); transform: scale(1.12); letter-spacing: .3em;
+      transition: opacity 1.6s ease, filter 2.4s cubic-bezier(.2, .7, .2, 1), transform 2.6s cubic-bezier(.2, .7, .2, 1), letter-spacing 2.6s cubic-bezier(.2, .7, .2, 1);
+      animation: shimmer 10s linear infinite;
+    }
+    @keyframes shimmer { to { background-position: 200% 0; } }
+    .gate.show-title #gateTitle { opacity: 1; filter: blur(0); transform: none; letter-spacing: .01em; }
+    .gate-btn { position: absolute; bottom: 28px; opacity: 0; pointer-events: none; transition: opacity 1s ease; background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .16); border-radius: 999px; }
+    .gate.done .gate-btn { opacity: 1; pointer-events: auto; }
+    .gate-down { left: 50%; margin-left: -22px; width: 44px; height: 44px; padding: 0; font-size: 18px; }
+    .gate.done .gate-down { animation: bob 2.2s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(6px); } }
+    .gate-replay { right: 16px; font-size: 13px; padding: 6px 12px; color: var(--muted); }
+    .gate.instant, .gate.instant * { transition: none !important; }
+    .home-body { max-width: 1080px; margin: 0 auto; padding: 56px 16px 0; }
+    .lens-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .lens-tile { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px 18px 18px; }
+    .lens-tile::before { content: ""; position: absolute; inset: -60% 40% 55% -20%; background: radial-gradient(circle, color-mix(in srgb, var(--lens) 38%, transparent), transparent 70%); pointer-events: none; }
+    .lens-tile .num { font-size: 12px; color: var(--lens); }
+    .lens-tile h3 { position: relative; font-size: 24px; font-weight: 900; margin: 2px 0 14px; }
+    .lens-tile .links { position: relative; display: flex; flex-wrap: wrap; gap: 6px; }
+    .lens-tile .links a { font-size: 13.5px; text-decoration: none; padding: 4px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--lens) 60%, transparent); color: var(--text); }
+    .lens-tile .links a:hover { background: color-mix(in srgb, var(--lens) 18%, transparent); border-color: var(--lens); }
+
+    /* 분자 뷰어 */
+    .mol-viewer { position: relative; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
+    #molCanvas { position: absolute; inset: 0; }
+    #molStatus { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--muted); pointer-events: none; }
+    .info .label { font-size: 13px; color: var(--muted); }
+    .info .value { font-weight: 700; overflow-wrap: anywhere; margin-bottom: 8px; }
+
+    /* 만화경 */
+    .kal-wrap { position: relative; }
+    #kalGuide { position: absolute; inset: 0; pointer-events: none; width: 100%; height: 100%; }
+
+    /* 스펙트럼 */
+    #ladder { width: 100%; height: auto; display: block; }
+    #ladder .lv { cursor: pointer; }
+    #specCanvas { width: 100%; height: auto; display: block; border-radius: 12px; background: var(--stage); }
+
+    @media (max-width: 800px) {
+      .lab { grid-template-columns: 1fr; }
+      .lab > :first-child { position: sticky; top: var(--hdr); z-index: 5; background: var(--bg); padding: 6px 0 8px; }
+      .lens-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a class="logo" href="#home" data-go="home">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><g id="logoHex"></g></svg>
+        Kaleidoscope
+      </a>
+      <button class="lens-btn" id="lensBtn" aria-label="렌즈 메뉴 열기" aria-expanded="false" aria-controls="lensMenu">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true">
+          <defs><linearGradient id="lensGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a64dff"/><stop offset=".5" stop-color="#2f8cff"/><stop offset="1" stop-color="#00e0b4"/></linearGradient></defs>
+          <g class="ring"><circle r="44" fill="#0b0d16" stroke="url(#lensGrad)" stroke-width="5"/><g id="lensTicks" stroke="rgba(255,255,255,.45)" stroke-width="2"></g></g>
+          <g class="blades" stroke="url(#lensGrad)" stroke-width="3.5" stroke-linecap="round" id="lensBlades"></g>
+          <circle r="7" fill="url(#lensGrad)" opacity=".9"/>
+        </svg>
+      </button>
+      <nav class="lens-menu" id="lensMenu" aria-label="렌즈"></nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ───────── 홈 ───────── -->
+    <section class="page" data-page="home">
+      <div class="gate" id="gate">
+        <canvas id="gateCanvas" aria-hidden="true"></canvas>
+        <div class="gate-title">
+          <h1 id="gateTitle">Kaleidoscope</h1>
+        </div>
+        <button class="gate-btn gate-replay" id="gateReplay">↻ 다시 보기</button>
+        <button class="gate-btn gate-down" id="gateDown" aria-label="렌즈 고르기">↓</button>
+      </div>
+      <div class="home-body" id="homeBody">
+        <div class="lens-grid">
+        <div class="lens-tile" data-lens="sym"><span class="mono num">LENS 01</span><h3>대칭</h3><div class="links"><a href="#kaleido" data-go="kaleido">만화경</a><a href="#viewer" data-go="viewer">3D 분자</a><a href="#snow" data-go="snow">눈 결정</a></div></div>
+        <div class="lens-tile" data-lens="wave"><span class="mono num">LENS 02</span><h3>파동</h3><div class="links"><a href="#orbital" data-go="orbital">오비탈</a><a href="#chladni" data-go="chladni">클라드니 도형</a></div></div>
+        <div class="lens-tile" data-lens="flow"><span class="mono num">LENS 03</span><h3>흐름</h3><div class="links"><a href="#pattern" data-go="pattern">반응-확산 무늬</a></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── 만화경 ───────── -->
+    <section class="page" data-page="kaleido" data-lens="sym" hidden>
+      <span class="eyebrow mono">LENS 1 · 대칭</span>
+      <h1>만화경 그리기판</h1>
+      <p class="lead">까만 화면에 마우스나 손가락으로 그려 보세요. 선 하나가 회전과 거울을 따라 복제되어 무늬가 돼요. 이 규칙이 바로 분자와 결정을 분류하는 <b>대칭</b>이에요.</p>
+      <div class="lab">
+        <div class="kal-wrap">
+          <canvas id="kalCanvas" class="stage" width="900" height="900" aria-label="만화경 그리기판"></canvas>
+          <canvas id="kalGuide" width="900" height="900"></canvas>
+        </div>
+        <div class="panel">
+          <div class="card">
+            <h3>회전 대칭 (n회)</h3>
+            <div class="chips" id="kalN"></div>
+            <label class="switch" style="margin-top:12px"><span>거울 대칭</span><input type="checkbox" id="kalMirror" checked></label>
+            <label class="switch" style="margin-top:8px"><span>대칭선 보기</span><input type="checkbox" id="kalGuides" checked></label>
+            <div class="ctrl" style="margin-top:10px"><label for="kalW">붓 굵기 <b id="kalWOut"></b></label><input type="range" id="kalW" min="1" max="14" value="4"></div>
+            <div class="chips" style="margin-top:12px">
+              <button id="kalClear">지우기</button><button id="kalSeed">새 무늬</button><button id="kalUndo">되돌리기</button><button id="kalSave">이미지 저장</button>
+            </div>
+          </div>
+          <div class="readout">
+            <div class="muted small">이 무늬의 대칭</div>
+            <div class="big" id="kalGroup"></div>
+            <p class="small" id="kalDesc" style="margin-top:6px"></p>
+          </div>
+        </div>
+      </div>
+      <div class="tip"><b>결정학의 규칙</b> · 결정처럼 같은 모양을 빈틈없이 반복해 공간을 채울 때는 2·3·4·6회 회전 대칭만 가능해요. 5회나 8회 대칭 무늬는 타일처럼 반복할 수 없어요. 그런데 1982년 5회 대칭을 가진 '준결정'이 발견되었고, 이 발견은 2011년 노벨 화학상을 받았어요.</div>
+    </section>
+
+    <!-- ───────── 3D 분자 ───────── -->
+    <section class="page" data-page="viewer" data-lens="sym" hidden>
+      <span class="eyebrow mono">LENS 1 · 대칭</span>
+      <h1>3D 분자 뷰어</h1>
+      <p class="lead">분자를 돌려 가며 대칭을 찾아보세요. 벤젠을 위에서 보면 6회 대칭, 메테인은 C–H 결합 하나를 축으로 보면 3회 대칭이에요. 영어 이름으로 검색할 수 있어요. (인터넷 연결 필요)</p>
+      <form id="molForm" style="display:grid;grid-template-columns:1fr auto;gap:8px;margin:18px 0 10px">
+        <input type="text" id="molQuery" placeholder="예: benzene, cyclohexane, caffeine" autocomplete="off">
+        <button class="primary" type="submit">보기</button>
+      </form>
+      <div class="chips" id="molPresets" style="margin-bottom:14px"></div>
+      <div class="lab" style="margin-top:0; --ar: 1.1">
+        <div class="mol-viewer"><div id="molCanvas"></div><div id="molStatus">분자를 고르면 여기에 나타나요.</div></div>
+        <div class="card info">
+          <div class="label">이름</div><div class="value" id="molName">-</div>
+          <div class="label">분자식</div><div class="value" id="molFormula">-</div>
+          <div class="label">분자량</div><div class="value" id="molWeight">-</div>
+          <div class="label">대칭 (점군)</div><div class="value" id="molGroup">-</div>
+          <div class="label" style="margin-bottom:6px">표현 방식</div>
+          <div class="chips" id="molStyles">
+            <button data-style="ballstick" class="on">막대-공</button><button data-style="stick">막대</button>
+            <button data-style="sphere">공간 채움</button><button data-style="line">선</button>
+          </div>
+        </div>
+      </div>
+      <p class="muted small" style="margin-top:8px">구조 자료: PubChem. 점군은 예시 분자에만 표시돼요. 원자 색: C 회색 · H 흰색 · O 빨강 · N 파랑 · S 노랑 · F/Cl 초록</p>
+    </section>
+
+    <!-- ───────── 오비탈 ───────── -->
+    <section class="page" data-page="orbital" data-lens="wave" hidden>
+      <span class="eyebrow mono">LENS 2 · 파동</span>
+      <h1>오비탈 3D</h1>
+      <p class="lead">전자는 정해진 길로 도는 게 아니라, 어디에 있을지 <b>확률</b>로만 말할 수 있어요. 점이 빽빽할수록 전자를 발견할 <span style="white-space:nowrap">확률(|ψ|²)</span>이 높아요. 끌어서 돌리고, 마우스 휠이나 두 손가락으로 확대해 보세요.</p>
+      <div class="lab">
+        <div class="stage-wrap">
+          <canvas id="orbCanvas" class="stage" width="720" height="720" style="cursor:grab" aria-label="오비탈 확률 분포"></canvas>
+          <div class="zoom-btns"><button id="orbOut" aria-label="축소">−</button><button id="orbFit" aria-label="원래 크기">⟲</button><button id="orbIn" aria-label="확대">+</button></div>
+        </div>
+        <div class="panel">
+          <div class="card">
+            <p class="small muted" style="margin-bottom:8px">여러 개를 눌러 겹쳐 볼 수 있어요. 다시 누르면 빠져요.</p>
+            <div id="orbButtons"></div>
+            <div class="chips" id="orbSets" style="padding-top:8px;border-top:1px solid var(--border)"></div>
+            <div class="ctrl" style="margin-top:12px"><label for="orbZoom">확대 <b id="orbZoomOut"></b></label><input type="range" id="orbZoom" min="-1.32" max="2.32" step="0.01" value="0"></div>
+            <label class="switch" style="margin-top:8px"><span>자동 회전</span><input type="checkbox" id="orbSpin" checked></label>
+          </div>
+          <div class="readout">
+            <div class="big" id="orbName"></div>
+            <dl class="kv" id="orbInfo" style="margin-top:8px"></dl>
+            <p class="small muted" style="margin-top:8px" id="orbLegend"></p>
+            <p class="small" style="margin-top:6px" id="orbNote"></p>
+          </div>
+        </div>
+      </div>
+      <div class="tip"><b>마디</b> · 전자를 발견할 확률이 0인 곳이에요. 전체 마디 n − 1개 = 방사 마디(공 모양) n − l − 1개 + 각 마디(평면·원뿔) l개. 금속판 위 모래가 그리는 <a href="#chladni" data-go="chladni">클라드니 도형</a>의 선도 같은 마디예요.</div>
+    </section>
+
+    <!-- ───────── 반응-확산 ───────── -->
+    <section class="page" data-page="pattern" data-lens="flow" hidden>
+      <span class="eyebrow mono">LENS 3 · 흐름</span>
+      <h1>반응-확산 무늬</h1>
+      <p class="lead">두 물질 U와 V가 서로 <b>반응</b>하면서 서로 다른 속도로 <b>퍼져(확산)</b> 나가면, 아무도 그리지 않은 무늬가 저절로 생겨요. 화면을 눌러 V를 떨어뜨려 보세요.</p>
+      <div class="lab">
+        <canvas id="rdCanvas" class="stage" width="180" height="180" style="aspect-ratio:1" aria-label="반응-확산 무늬"></canvas>
+        <div class="panel">
+          <div class="card">
+            <h3>무늬 고르기</h3>
+            <div class="chips" id="rdPresets"></div>
+            <div class="ctrl" style="margin-top:12px"><label for="rdF">공급 속도 F <b id="rdFOut"></b></label><input type="range" id="rdF" min="0.010" max="0.080" step="0.0005"></div>
+            <div class="ctrl" style="margin-top:8px"><label for="rdK">제거 속도 k <b id="rdKOut"></b></label><input type="range" id="rdK" min="0.040" max="0.070" step="0.0005"></div>
+            <div class="ctrl" style="margin-top:8px"><label for="rdSpeed">진행 속도 <b id="rdSpeedOut"></b></label><input type="range" id="rdSpeed" min="1" max="20" value="10"></div>
+            <div class="chips" style="margin-top:12px"><button id="rdReset">다시 시작</button><button id="rdPause">일시 정지</button></div>
+          </div>
+          <div class="readout small">
+            <b>규칙은 두 개뿐이에요</b><br>
+            ① U + 2V → 3V (V가 U를 먹고 늘어나요)<br>
+            ② U는 빠르게, V는 느리게 퍼져요<br>
+            <span class="muted">그레이-스콧 모형 · F, k를 조금만 바꿔도 전혀 다른 무늬가 나와요.</span>
+          </div>
+        </div>
+      </div>
+      <div class="tip"><b>튜링 패턴</b> · 컴퓨터 과학자 앨런 튜링은 1952년, 반응과 확산만으로 동물의 얼룩무늬가 생길 수 있다고 제안했어요. 벨로우소프-자보틴스키(BZ) 반응 같은 실제 화학 반응에서도 퍼져 나가는 무늬를 볼 수 있어요.</div>
+    </section>
+
+    <!-- ───────── 눈 결정 ───────── -->
+    <section class="page" data-page="snow" data-lens="sym" hidden>
+      <span class="eyebrow mono">LENS 1 · 대칭</span>
+      <h1>눈 결정 키우기</h1>
+      <p class="lead">수증기가 얼음에 달라붙으며 눈송이가 자라요. 여섯 팔이 따로 자라는데도 똑같은 모양이 되는 건, 모두 <b>같은 환경</b>을 겪기 때문이에요. 수증기 양을 바꾸면 전혀 다른 눈송이가 생겨요.</p>
+      <div class="lab">
+        <canvas id="snowCanvas" class="stage" width="600" height="600" aria-label="자라는 눈 결정"></canvas>
+        <div class="panel">
+          <div class="card">
+            <h3>눈송이 고르기</h3>
+            <div class="chips" id="snowPresets"></div>
+            <div class="ctrl" style="margin-top:12px"><label for="snowB">주변 수증기 양 <b id="snowBOut"></b></label><input type="range" id="snowB" min="0.10" max="0.65" step="0.01"></div>
+            <div class="ctrl" style="margin-top:8px"><label for="snowG">위에서 더해지는 수증기 <b id="snowGOut"></b></label><input type="range" id="snowG" min="0" max="0.02" step="0.0001"></div>
+            <div class="ctrl" style="margin-top:8px"><label for="snowSpeed">자라는 속도 <b id="snowSpeedOut"></b></label><input type="range" id="snowSpeed" min="1" max="40" value="20"></div>
+            <div class="chips" style="margin-top:12px"><button class="primary" id="snowGrow">새로 키우기</button><button id="snowPause">일시 정지</button></div>
+          </div>
+          <div class="readout">
+            <dl class="kv"><dt>자란 단계</dt><dd id="snowSteps"></dd><dt>얼어붙은 칸</dt><dd id="snowCells"></dd></dl>
+            <p class="small muted" style="margin-top:8px">흰색: 방금 얼어붙은 가장자리 · 안쪽 색이 진할수록 오래된 얼음</p>
+          </div>
+        </div>
+      </div>
+      <div class="tip"><b>하늘에서 보낸 편지</b> · 물리학자 나카야 우키치로는 실험실에서 눈 결정을 직접 키워, 온도와 수증기 양에 따라 판 모양·나뭇가지 모양·바늘 모양이 정해진다는 것을 밝혔어요. 그래서 눈송이 모양만 보고도 그 눈이 지나온 하늘의 날씨를 짐작할 수 있어요. 이 화면은 라이터(Reiter)의 육각 격자 모형으로 계산해요.</div>
+    </section>
+
+    <!-- ───────── 클라드니 도형 ───────── -->
+    <section class="page" data-page="chladni" data-lens="wave" hidden>
+      <span class="eyebrow mono">LENS 2 · 파동</span>
+      <h1>클라드니 도형</h1>
+      <p class="lead">얇은 금속판 위에 모래를 뿌리고 판을 떨게 하면, 모래가 흔들리지 않는 곳(<b>마디</b>)으로 모여 무늬를 그려요. 진동수를 올릴수록 무늬가 점점 촘촘해져요.</p>
+      <div class="lab">
+        <canvas id="chCanvas" class="stage" width="640" height="640" aria-label="클라드니 도형"></canvas>
+        <div class="panel">
+          <div class="card">
+            <div class="ctrl"><label for="chMode">진동수 <b id="chFreq"></b></label><input type="range" id="chMode" min="0" max="29" value="5"></div>
+            <label class="switch" style="margin-top:12px"><span>판의 떨림 보기</span><input type="checkbox" id="chField"></label>
+            <label class="switch" style="margin-top:8px"><span>소리 켜기</span><input type="checkbox" id="chSound"></label>
+            <div class="chips" style="margin-top:12px"><button class="primary" id="chSand">모래 다시 뿌리기</button></div>
+          </div>
+          <div class="readout">
+            <div class="muted small">진동 모드</div>
+            <div class="big" id="chModeName"></div>
+            <p class="small muted" style="margin-top:6px" id="chNote">떨림 보기: <span style="color:#b44dff">●</span> 위로 · <span style="color:#00e5c8">●</span> 아래로 움직이는 부분, 그 사이 경계가 마디예요.</p>
+          </div>
+        </div>
+      </div>
+      <div class="tip"><b>오비탈과 같은 마디</b> · 판에서 모래가 모이는 선은 진동이 0인 '마디'예요. 원자 속 전자의 파동에도 똑같이 마디가 있어서, 오비탈 모양이 정해져요. <a href="#orbital" data-go="orbital">오비탈 3D에서 마디 찾아보기 →</a></div>
+    </section>
+
+  </main>
+
+  <script>
+  /* ============ 로고와 첫 화면 무늬 ============ */
+  (function () {
+    const cols = ["#a64dff", "#2f8cff", "#00d9ff", "#2ee86a", "#ffd400", "#ff2e88"];
+    let s = "";
+    for (let i = 0; i < 6; i++) s += `<path d="M0 0 L46 0 L23 40 Z" fill="${cols[i]}" opacity=".9" transform="rotate(${i * 60})"/>`;
+    document.getElementById("logoHex").innerHTML = s;
+  })();
+
+  /* ============ 페이지 전환 ============ */
+  const PAGE_IDS = ["home", "kaleido", "viewer", "snow", "orbital", "chladni", "pattern"];
+  const started = {};
+  let current = "home";
+  function showPage(id, push) {
+    if (!PAGE_IDS.includes(id)) id = "home";
+    if (current !== id && LEAVE[current]) LEAVE[current]();
+    current = id;
+    document.querySelectorAll(".page").forEach(s => s.hidden = s.dataset.page !== id);
+    document.querySelectorAll(".lens-menu a").forEach(a => a.classList.toggle("active", a.dataset.go === id));
+    if (window.lensMenu) lensMenu(false);
+    window.scrollTo(0, 0);
+    if (push) { try { history.pushState(null, "", "#" + id); } catch (e) {} }
+    if (!started[id] && INIT[id]) { started[id] = true; INIT[id](); }
+  }
+  /* 오른쪽 위 렌즈 메뉴: 렌즈가 돌며 LENS 01~03이 펼쳐짐 */
+  (function () {
+    const ticks = document.getElementById("lensTicks"), blades = document.getElementById("lensBlades"), NS = "http://www.w3.org/2000/svg";
+    for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, l = document.createElementNS(NS, "line"), r0 = k % 6 ? 37 : 33;
+      l.setAttribute("x1", r0 * Math.cos(a)); l.setAttribute("y1", r0 * Math.sin(a)); l.setAttribute("x2", 40 * Math.cos(a)); l.setAttribute("y2", 40 * Math.sin(a)); ticks.appendChild(l); }
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, b = a + 1.95, l = document.createElementNS(NS, "line");
+      l.setAttribute("x1", 29 * Math.cos(a)); l.setAttribute("y1", 29 * Math.sin(a)); l.setAttribute("x2", 29 * Math.cos(b)); l.setAttribute("y2", 29 * Math.sin(b)); blades.appendChild(l); }
+    const menu = document.getElementById("lensMenu"), btn = document.getElementById("lensBtn"), hdr = document.querySelector("header");
+    document.querySelectorAll(".lens-tile").forEach(t => {
+      const d = document.createElement("div"); d.className = "lm-item"; d.dataset.lens = t.dataset.lens;
+      d.innerHTML = `<span class="mono num">${t.querySelector(".num").textContent}</span><h3>${t.querySelector("h3").textContent}</h3><div class="links">${t.querySelector(".links").innerHTML}</div>`;
+      menu.appendChild(d);
+    });
+    window.lensMenu = open => {
+      hdr.classList.toggle("lens-open", open); btn.setAttribute("aria-expanded", open);
+      btn.setAttribute("aria-label", open ? "렌즈 메뉴 닫기" : "렌즈 메뉴 열기");
+      menu.querySelectorAll("a").forEach(a => a.tabIndex = open ? 0 : -1);
+    };
+    lensMenu(false);
+    btn.addEventListener("click", e => { e.stopPropagation(); lensMenu(!hdr.classList.contains("lens-open")); });
+    document.addEventListener("click", e => { if (!e.target.closest(".lens-menu")) lensMenu(false); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") lensMenu(false); });
+  })();
+  document.addEventListener("click", e => {
+    const a = e.target.closest("[data-go]"); if (!a) return;
+    e.preventDefault(); showPage(a.dataset.go, true);
+  });
+  window.addEventListener("popstate", () => showPage(location.hash.slice(1), false));
+  const TICK = {}, LEAVE = {};
+  (function loop(t) { requestAnimationFrame(loop); if (TICK[current]) TICK[current](t || 0); })();
+  const toCanvas = (cv, e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  const SUB = s => s.replace(/(\d+)/g, "<sub>$1</sub>");
+
+  /* ============ LENS 1: 만화경 ============ */
+  const kal = { n: 6, mirror: true, strokes: [], w: 4 };
+  const GROUP_NOTE = {
+    2: "위에서 본 에틸렌(C₂H₄) 분자와 같은 2회 대칭이에요.",
+    3: "위에서 본 삼플루오린화 붕소(BF₃)와 같은 3회 대칭이에요.",
+    4: "사플루오린화 제논(XeF₄)과 같은 4회 대칭이에요.",
+    5: "사이클로펜타다이엔일 음이온(C₅H₅⁻)과 불가사리의 5회 대칭이에요. 결정으로는 반복할 수 없어요.",
+    6: "벤젠(C₆H₆)과 눈 결정의 6회 대칭이에요.",
+    8: "사이클로옥타테트라엔 이중 음이온(C₈H₈²⁻)의 8회 대칭이에요. 결정으로는 반복할 수 없어요.",
+    12: "꽃이나 장식 무늬에서 볼 수 있는 12회 대칭이에요. 결정으로는 반복할 수 없어요."
+  };
+  function kalDraw() {
+    const cv = document.getElementById("kalCanvas"), ctx = cv.getContext("2d"), S = cv.width, c = S / 2;
+    ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#0b0d14"; ctx.fillRect(0, 0, S, S);
+    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const st of kal.strokes) {
+      ctx.lineWidth = st.w;
+      for (let k = 0; k < kal.n; k++) {
+        const a = 2 * Math.PI * k / kal.n;
+        for (const flip of kal.mirror ? [1, -1] : [1]) {
+          ctx.save(); ctx.translate(c, c); ctx.rotate(a); ctx.scale(1, flip);
+          for (let i = 1; i < st.pts.length; i++) {
+            const [x0, y0] = st.pts[i - 1], [x1, y1] = st.pts[i];
+            ctx.strokeStyle = `hsla(${(st.hue + i * 0.6) % 360},100%,56%,.9)`;
+            ctx.beginPath(); ctx.moveTo(x0 * c, y0 * c); ctx.lineTo(x1 * c, y1 * c); ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+    }
+    ctx.globalCompositeOperation = "source-over";
+    const g = document.getElementById("kalGuide").getContext("2d");
+    g.clearRect(0, 0, S, S);
+    if (document.getElementById("kalGuides").checked) {
+      g.strokeStyle = "rgba(255,255,255,.2)"; g.setLineDash([6, 8]); g.lineWidth = 1.5;
+      if (kal.mirror) for (let k = 0; k < kal.n; k++) {
+        const a = Math.PI * k / kal.n;
+        g.beginPath(); g.moveTo(c - Math.cos(a) * c, c - Math.sin(a) * c); g.lineTo(c + Math.cos(a) * c, c + Math.sin(a) * c); g.stroke();
+      }
+      g.setLineDash([]); g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.arc(c, c, 4, 0, 7); g.fill();
+    }
+    const n = kal.n;
+    document.getElementById("kalGroup").innerHTML = kal.mirror ? `D<sub>${n}</sub> · 회전 ${n}개 + 거울 ${n}개` : `C<sub>${n}</sub> · 회전 ${n}개`;
+    document.getElementById("kalDesc").textContent = kal.mirror ? GROUP_NOTE[n]
+      : "거울 대칭이 없으면 바람개비처럼 한쪽으로 도는 방향이 생겨요. 거울에 비친 모습과 겹쳐지지 않는 이런 성질을 화학에서는 '키랄성'이라고 해요.";
+  }
+  function kalSeed() {
+    kal.strokes = [];
+    for (let s = 0; s < 4; s++) {
+      const pts = [], r0 = 0.15 + Math.random() * 0.55, ph = Math.random() * 6, amp = 0.05 + Math.random() * 0.25, f = 2 + Math.random() * 4;
+      for (let i = 0; i <= 80; i++) {
+        const t = i / 80, r = r0 + amp * Math.sin(t * f + ph) + t * 0.2, a = t * 1.2 + ph;
+        pts.push([r * Math.cos(a), r * Math.sin(a)]);
+      }
+      kal.strokes.push({ pts, hue: Math.random() * 360, w: 3 + Math.random() * 4 });
+    }
+    kalDraw();
+  }
+  function initKaleido() {
+    const box = document.getElementById("kalN");
+    [2, 3, 4, 5, 6, 8, 12].forEach(n => {
+      const b = document.createElement("button"); b.textContent = n + "회"; if (n === kal.n) b.classList.add("on");
+      b.onclick = () => { kal.n = n; box.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); kalDraw(); };
+      box.appendChild(b);
+    });
+    const cv = document.getElementById("kalCanvas"), c = cv.width / 2;
+    let cur = null, hue = Math.random() * 360;
+    cv.onpointerdown = e => {
+      cv.setPointerCapture(e.pointerId);
+      const [x, y] = toCanvas(cv, e); hue = (hue + 47) % 360;
+      cur = { pts: [[(x - c) / c, (y - c) / c]], hue, w: kal.w }; kal.strokes.push(cur);
+    };
+    cv.onpointermove = e => {
+      if (!cur) return;
+      const [x, y] = toCanvas(cv, e), p = [(x - c) / c, (y - c) / c], q = cur.pts[cur.pts.length - 1];
+      if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.006) { cur.pts.push(p); kalDraw(); }
+    };
+    cv.onpointerup = cv.onpointercancel = () => { cur = null; };
+    document.getElementById("kalMirror").onchange = e => { kal.mirror = e.target.checked; kalDraw(); };
+    document.getElementById("kalGuides").onchange = kalDraw;
+    const w = document.getElementById("kalW"), wo = document.getElementById("kalWOut");
+    w.oninput = () => { kal.w = +w.value; wo.textContent = w.value; }; w.oninput();
+    document.getElementById("kalClear").onclick = () => { kal.strokes = []; kalDraw(); };
+    document.getElementById("kalUndo").onclick = () => { kal.strokes.pop(); kalDraw(); };
+    document.getElementById("kalSeed").onclick = kalSeed;
+    document.getElementById("kalSave").onclick = () => { const a = document.createElement("a"); a.download = "kaleidoscope.png"; a.href = cv.toDataURL("image/png"); a.click(); };
+    kalSeed();
+  }
+
+  /* ============ LENS 1: 3D 분자 ============ */
+  const MOLS = [["벤젠", "benzene", "D<sub>6h</sub>"], ["메테인", "methane", "T<sub>d</sub>"], ["물", "water", "C<sub>2v</sub>"],
+    ["암모니아", "ammonia", "C<sub>3v</sub>"], ["육플루오린화 황", "sulfur hexafluoride", "O<sub>h</sub>"], ["사이클로헥세인", "cyclohexane", "D<sub>3d</sub> (의자형)"],
+    ["에틸렌", "ethylene", "D<sub>2h</sub>"], ["풀러렌 C60", "buckminsterfullerene", "I<sub>h</sub>"], ["카페인", "caffeine", "C<sub>s</sub>"], ["포도당", "beta-D-glucose", "C<sub>1</sub> (대칭 없음)"]];
+  const MSTYLE = { ballstick: { stick: { radius: 0.15 }, sphere: { scale: 0.28 } }, stick: { stick: { radius: 0.2 } }, sphere: { sphere: {} }, line: { line: {} } };
+  let molViewer = null, molStyle = "ballstick";
+  const loadScript = src => new Promise((ok, fail) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+  async function showMolecule(query, label, group) {
+    const st = document.getElementById("molStatus");
+    st.style.display = "grid"; st.textContent = "불러오는 중…";
+    document.getElementById("molGroup").innerHTML = group || "-";
+    try {
+      if (!window.$3Dmol) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.4.0/3Dmol-min.js");
+      if (!molViewer) molViewer = $3Dmol.createViewer(document.getElementById("molCanvas"),
+        { backgroundColor: "#10121b" });
+    } catch (e) { st.textContent = "3D 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요."; return; }
+    const base = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/" + encodeURIComponent(query.trim());
+    try {
+      let r = await fetch(base + "/SDF?record_type=3d");
+      if (!r.ok) r = await fetch(base + "/SDF");
+      if (!r.ok) { st.textContent = `'${query}'을(를) 찾지 못했어요. 영어 이름을 확인해 주세요.`; return; }
+      molViewer.clear(); molViewer.addModel(await r.text(), "sdf");
+      molViewer.setStyle({}, MSTYLE[molStyle]); molViewer.zoomTo(); molViewer.render();
+      st.style.display = "none";
+      document.getElementById("molName").textContent = label || query;
+      const p = (await (await fetch(base + "/property/MolecularFormula,MolecularWeight/JSON")).json()).PropertyTable.Properties[0];
+      document.getElementById("molFormula").innerHTML = SUB(p.MolecularFormula);
+      document.getElementById("molWeight").textContent = p.MolecularWeight + " g/mol";
+    } catch (e) { st.textContent = "불러오지 못했어요. 인터넷 연결을 확인해 주세요."; }
+  }
+  function initViewer() {
+    MOLS.forEach(([ko, en, g]) => {
+      const b = document.createElement("button"); b.textContent = ko;
+      b.onclick = () => { document.getElementById("molQuery").value = en; showMolecule(en, ko, g); };
+      document.getElementById("molPresets").appendChild(b);
+    });
+    document.getElementById("molForm").onsubmit = e => { e.preventDefault(); const q = document.getElementById("molQuery").value; if (q.trim()) showMolecule(q); };
+    document.getElementById("molStyles").onclick = e => {
+      const s = e.target.dataset.style; if (!s) return; molStyle = s;
+      document.querySelectorAll("#molStyles button").forEach(b => b.classList.toggle("on", b === e.target));
+      if (molViewer) { molViewer.setStyle({}, MSTYLE[s]); molViewer.render(); }
+    };
+    window.addEventListener("resize", () => molViewer && molViewer.resize());
+    showMolecule("benzene", "벤젠", MOLS[0][2]);
+  }
+
+  /* ============ LENS 2: 오비탈 ============ */
+  const orb = { sel: [4], cache: {}, yaw: 0.6, pitch: 0.35, zoom: 1, ptrs: new Map(), pinch: 0 };
+  const ORBS = [
+    ["1s", 1, 0, "s"], ["2s", 2, 0, "s"], ["2p<sub>x</sub>", 2, 1, "x"], ["2p<sub>y</sub>", 2, 1, "y"], ["2p<sub>z</sub>", 2, 1, "z"],
+    ["3s", 3, 0, "s"], ["3p<sub>x</sub>", 3, 1, "x"], ["3p<sub>y</sub>", 3, 1, "y"], ["3p<sub>z</sub>", 3, 1, "z"],
+    ["3d<sub>xy</sub>", 3, 2, "xy"], ["3d<sub>xz</sub>", 3, 2, "xz"], ["3d<sub>yz</sub>", 3, 2, "yz"],
+    ["3d<sub>x²−y²</sub>", 3, 2, "x2y2"], ["3d<sub>z²</sub>", 3, 2, "z2"]
+  ];
+  const ORB_L = { 1: 5, 2: 14, 3: 25 };
+  const ORB_COLORS = ["#a64dff", "#00d9ff", "#ffd400", "#ff2e88", "#2ee86a", "#ff7a00", "#2f8cff", "#ff3b3b", "#c0ff00", "#ff4dd8", "#00ffa8", "#ffaa00", "#7a5cff", "#ffffff"];
+  const ORB_SETS = [["2p 세 개", [2, 3, 4]], ["3p 세 개", [6, 7, 8]], ["3d 다섯 개", [9, 10, 11, 12, 13]], ["s 오비탈 셋", [0, 1, 5]]];
+  function radial(n, l, r) {
+    if (n === 1) return Math.exp(-r);
+    if (n === 2) return l === 0 ? (2 - r) * Math.exp(-r / 2) : r * Math.exp(-r / 2);
+    return l === 0 ? (27 - 18 * r + 2 * r * r) * Math.exp(-r / 3) : l === 1 ? r * (6 - r) * Math.exp(-r / 3) : r * r * Math.exp(-r / 3);
+  }
+  function angular(a, x, y, z, r) {
+    const r2 = r * r || 1e-12;
+    switch (a) {
+      case "s": return 1; case "x": return x / r; case "y": return y / r; case "z": return z / r;
+      case "xy": return x * y / r2; case "xz": return x * z / r2; case "yz": return y * z / r2;
+      case "x2y2": return (x * x - y * y) / r2; case "z2": return (3 * z * z - r2) / r2;
+    }
+  }
+  function sampleOrbital(n, l, a) {
+    const L = ORB_L[n], psi = (x, y, z) => { const r = Math.hypot(x, y, z) || 1e-9; return radial(n, l, r) * angular(a, x, y, z, r); };
+    const rnd = () => (Math.random() * 2 - 1) * L;
+    let max = 0;
+    for (let i = 0; i < 40000; i++) { const p = psi(rnd(), rnd(), rnd()); max = Math.max(max, p * p); }
+    for (let i = 0; i < 20000; i++) { const p = psi(rnd() / 4, rnd() / 4, rnd() / 4); max = Math.max(max, p * p); }
+    const pts = [];
+    for (let t = 0; t < 4e6 && pts.length < 6000; t++) {
+      const x = rnd(), y = rnd(), z = rnd(), p = psi(x, y, z);
+      if (Math.random() * max < p * p) pts.push([x, y, z, p >= 0 ? 1 : -1]);
+    }
+    return pts;
+  }
+  const orbPts = i => orb.cache[i] || (orb.cache[i] = sampleOrbital(ORBS[i][1], ORBS[i][2], ORBS[i][3]));
+  function orbColor(i) { return orb.sel.length === 1 ? null : ORB_COLORS[orb.sel.indexOf(i) % ORB_COLORS.length]; }
+  function drawOrbital() {
+    const cv = document.getElementById("orbCanvas"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+    ctx.fillStyle = "#0b0d14"; ctx.fillRect(0, 0, W, H);
+    if (!orb.sel.length) {
+      ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.font = "22px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("오른쪽에서 오비탈을 골라 보세요", W / 2, H / 2); ctx.textAlign = "start"; return;
+    }
+    const Lmax = Math.max(...orb.sel.map(i => ORB_L[ORBS[i][1]])), s = W * 0.44 * orb.zoom / Lmax;
+    const cy = Math.cos(orb.yaw), sy = Math.sin(orb.yaw), cp = Math.cos(orb.pitch), sp = Math.sin(orb.pitch);
+    const proj = (x, y, z) => { const px = x * cy - y * sy, d = x * sy + y * cy; return [W / 2 + px * s, H / 2 - (z * cp - d * sp) * s, (z * sp + d * cp) / Lmax]; };
+    ctx.strokeStyle = ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1; ctx.font = "18px sans-serif";
+    const ax = Lmax * 1.05;
+    [["x", ax, 0, 0], ["y", 0, ax, 0], ["z", 0, 0, ax]].forEach(([t, x, y, z]) => {
+      const a = proj(-x, -y, -z), b = proj(x, y, z);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.fillText(t, b[0] + 4, b[1] - 4);
+    });
+    const stride = orb.sel.length > 4 ? 2 : 1, sz = Math.min(4, 2.6 * Math.sqrt(orb.zoom)), half = sz / 2;
+    for (const i of orb.sel) {
+      const pts = orbPts(i), c = orbColor(i), pos = c || "#b44dff", neg = c ? rgba(c, 0.38) : "#00e5c8";
+      for (let k = 0; k < pts.length; k += stride) {
+        const [x, y, z, sg] = pts[k], [X, Y, D] = proj(x, y, z);
+        if (X < -4 || X > W + 4 || Y < -4 || Y > H + 4) continue;
+        ctx.globalAlpha = 0.35 + 0.5 * (D + 1) / 2; ctx.fillStyle = sg > 0 ? pos : neg;
+        ctx.fillRect(X - half, Y - half, sz, sz);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function orbUpdateInfo() {
+    document.querySelectorAll("#orbButtons button").forEach(b => {
+      const i = +b.dataset.i, on = orb.sel.includes(i), c = orbColor(i);
+      b.classList.toggle("on", on);
+      b.style.borderColor = on && c ? c : ""; b.style.color = on && c ? c : "";
+      b.style.background = on && c ? rgba(c, 0.14) : "";
+    });
+    const name = document.getElementById("orbName"), info = document.getElementById("orbInfo"), leg = document.getElementById("orbLegend"), note = document.getElementById("orbNote");
+    note.textContent = "";
+    if (!orb.sel.length) { name.textContent = "선택 없음"; info.innerHTML = ""; leg.innerHTML = ""; return; }
+    if (orb.sel.length === 1) {
+      const [nm, n, l] = ORBS[orb.sel[0]];
+      name.innerHTML = nm;
+      info.innerHTML = `<dt>주양자수 n</dt><dd>${n}</dd><dt>각운동량 양자수 l</dt><dd>${l} (${"spd"[l]})</dd><dt>방사 마디</dt><dd>${n - l - 1}개</dd><dt>각 마디</dt><dd>${l}개</dd>`;
+      leg.innerHTML = `<span style="color:#b44dff">●</span> 파동함수 + 위상 &nbsp; <span style="color:#00e5c8">●</span> − 위상`;
+      return;
+    }
+    name.innerHTML = orb.sel.map(i => `<span style="color:${orbColor(i)}">${ORBS[i][0]}</span>`).join(" + ");
+    info.innerHTML = orb.sel.map(i => { const [nm, n, l] = ORBS[i]; return `<dt><span style="color:${orbColor(i)}">●</span> ${nm}</dt><dd>방사 마디 ${n - l - 1} · 각 마디 ${l}</dd>`; }).join("");
+    leg.innerHTML = "오비탈마다 다른 색 · 밝은 점: + 위상, 흐린 점: − 위상";
+    const same = (set) => set.length === orb.sel.length && set.every(i => orb.sel.includes(i));
+    if (same([2, 3, 4]) || same([6, 7, 8]) || same([9, 10, 11, 12, 13])) note.textContent = "한 껍질의 p(또는 d) 오비탈을 모두 합치면 전체 모양은 공처럼 둥글어져요. 그래서 이 오비탈들이 꽉 찬 원자는 구형 대칭이에요.";
+  }
+  function orbSetSel(list) {
+    orb.sel = list.slice(0, ORB_COLORS.length);
+    orbUpdateInfo(); drawOrbital();
+  }
+  function orbSetZoom(z) {
+    orb.zoom = Math.max(0.4, Math.min(5, z));
+    const r = document.getElementById("orbZoom"); r.value = Math.log2(orb.zoom).toFixed(2);
+    document.getElementById("orbZoomOut").textContent = "×" + orb.zoom.toFixed(1);
+    drawOrbital();
+  }
+  function initOrbital() {
+    const box = document.getElementById("orbButtons");
+    [["n = 1", [0]], ["n = 2", [1, 2, 3, 4]], ["n = 3", [5, 6, 7, 8, 9, 10, 11, 12, 13]]].forEach(([t, idx]) => {
+      const g = document.createElement("div"); g.style.cssText = "display:flex;gap:8px;align-items:flex-start;margin-bottom:8px";
+      g.innerHTML = `<div class="muted small mono" style="flex:0 0 38px;padding-top:5px">${t.replace(/ /g, "")}</div><div class="chips"></div>`;
+      idx.forEach(i => {
+        const b = document.createElement("button"); b.innerHTML = ORBS[i][0]; b.dataset.i = i;
+        b.onclick = () => orbSetSel(orb.sel.includes(i) ? orb.sel.filter(x => x !== i) : [...orb.sel, i]);
+        g.querySelector(".chips").appendChild(b);
+      });
+      box.appendChild(g);
+    });
+    const sets = document.getElementById("orbSets");
+    ORB_SETS.forEach(([t, list]) => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => orbSetSel(list); sets.appendChild(b); });
+    const clr = document.createElement("button"); clr.textContent = "모두 지우기"; clr.onclick = () => orbSetSel([]); sets.appendChild(clr);
+    const zr = document.getElementById("orbZoom");
+    zr.oninput = () => orbSetZoom(Math.pow(2, +zr.value));
+    document.getElementById("orbIn").onclick = () => orbSetZoom(orb.zoom * 1.25);
+    document.getElementById("orbOut").onclick = () => orbSetZoom(orb.zoom / 1.25);
+    document.getElementById("orbFit").onclick = () => orbSetZoom(1);
+    const cv = document.getElementById("orbCanvas");
+    cv.addEventListener("wheel", e => { e.preventDefault(); orbSetZoom(orb.zoom * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+    const dist = () => { const p = [...orb.ptrs.values()]; return Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); };
+    cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); orb.ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (orb.ptrs.size === 2) orb.pinch = dist(); cv.style.cursor = "grabbing"; };
+    cv.onpointermove = e => {
+      if (!orb.ptrs.has(e.pointerId)) return;
+      const prev = orb.ptrs.get(e.pointerId); orb.ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      if (orb.ptrs.size === 2) { const d = dist(); if (orb.pinch) orbSetZoom(orb.zoom * d / orb.pinch); orb.pinch = d; return; }
+      orb.yaw += (e.clientX - prev[0]) * 0.01; orb.pitch = Math.max(-1.5, Math.min(1.5, orb.pitch + (e.clientY - prev[1]) * 0.01));
+      drawOrbital();
+    };
+    cv.onpointerup = cv.onpointercancel = e => { orb.ptrs.delete(e.pointerId); orb.pinch = 0; if (!orb.ptrs.size) cv.style.cursor = "grab"; };
+    TICK.orbital = () => { if (!orb.ptrs.size && document.getElementById("orbSpin").checked) { orb.yaw += 0.006; drawOrbital(); } };
+    orbSetZoom(1); orbSetSel(orb.sel);
+  }
+
+  /* ============ LENS 3: 반응-확산 (그레이-스콧 모형) ============ */
+  const rd = { N: 180, U: null, V: null, U2: null, V2: null, F: 0.0545, k: 0.062, paused: false, speed: 10, img: null };
+  const RD_PRESETS = [["산호", 0.0545, 0.062], ["미로·지문", 0.029, 0.057], ["세포 분열", 0.0367, 0.0649], ["점박이", 0.03, 0.062], ["물결", 0.014, 0.054]];
+  function rdSeed(x, y, rad) {
+    const N = rd.N;
+    for (let j = -rad; j <= rad; j++) for (let i = -rad; i <= rad; i++) {
+      if (i * i + j * j > rad * rad) continue;
+      const id = ((y + j + N) % N) * N + (x + i + N) % N; rd.U[id] = 0.5; rd.V[id] = 0.25 + Math.random() * 0.05;
+    }
+  }
+  function rdReset() {
+    const n = rd.N * rd.N;
+    rd.U = new Float32Array(n).fill(1); rd.V = new Float32Array(n); rd.U2 = new Float32Array(n); rd.V2 = new Float32Array(n);
+    for (let s = 0; s < 12; s++) rdSeed(Math.floor(Math.random() * rd.N), Math.floor(Math.random() * rd.N), 4 + Math.floor(Math.random() * 4));
+  }
+  function rdStep() {
+    const N = rd.N, U = rd.U, V = rd.V, U2 = rd.U2, V2 = rd.V2, F = rd.F, k = rd.k;
+    for (let y = 0; y < N; y++) {
+      const ym = ((y - 1 + N) % N) * N, y0 = y * N, yp = ((y + 1) % N) * N;
+      for (let x = 0; x < N; x++) {
+        const xm = (x - 1 + N) % N, xp = (x + 1) % N, i = y0 + x;
+        const lu = 0.2 * (U[y0 + xm] + U[y0 + xp] + U[ym + x] + U[yp + x]) + 0.05 * (U[ym + xm] + U[ym + xp] + U[yp + xm] + U[yp + xp]) - U[i];
+        const lv = 0.2 * (V[y0 + xm] + V[y0 + xp] + V[ym + x] + V[yp + x]) + 0.05 * (V[ym + xm] + V[ym + xp] + V[yp + xm] + V[yp + xp]) - V[i];
+        const uvv = U[i] * V[i] * V[i];
+        U2[i] = U[i] + (1.0 * lu - uvv + F * (1 - U[i]));
+        V2[i] = V[i] + (0.5 * lv + uvv - (F + k) * V[i]);
+      }
+    }
+    rd.U = U2; rd.V = V2; rd.U2 = U; rd.V2 = V;
+  }
+  const RD_PAL = [[4, 5, 10], [36, 0, 100], [130, 30, 255], [255, 30, 140], [255, 200, 0], [255, 255, 215]];
+  function rdTick() {
+    if (!rd.paused) for (let s = 0; s < rd.speed; s++) rdStep();
+    const cv = document.getElementById("rdCanvas"), ctx = cv.getContext("2d");
+    if (!rd.img) rd.img = ctx.createImageData(rd.N, rd.N);
+    const d = rd.img.data, V = rd.V;
+    for (let i = 0; i < V.length; i++) {
+      const t = Math.min(0.999, Math.max(0, V[i] * 2.6)) * (RD_PAL.length - 1), a = Math.floor(t), f = t - a, c0 = RD_PAL[a], c1 = RD_PAL[a + 1];
+      d[i * 4] = c0[0] + (c1[0] - c0[0]) * f; d[i * 4 + 1] = c0[1] + (c1[1] - c0[1]) * f; d[i * 4 + 2] = c0[2] + (c1[2] - c0[2]) * f; d[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(rd.img, 0, 0);
+  }
+  function initPattern() {
+    const box = document.getElementById("rdPresets"), fIn = document.getElementById("rdF"), kIn = document.getElementById("rdK");
+    const sync = () => { document.getElementById("rdFOut").textContent = rd.F.toFixed(4); document.getElementById("rdKOut").textContent = rd.k.toFixed(4); fIn.value = rd.F; kIn.value = rd.k; };
+    RD_PRESETS.forEach(([name, F, k], i) => {
+      const b = document.createElement("button"); b.textContent = name; if (i === 0) b.classList.add("on");
+      b.onclick = () => { rd.F = F; rd.k = k; box.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); sync(); rdReset(); };
+      box.appendChild(b);
+    });
+    fIn.oninput = () => { rd.F = +fIn.value; box.querySelectorAll("button").forEach(x => x.classList.remove("on")); sync(); };
+    kIn.oninput = () => { rd.k = +kIn.value; box.querySelectorAll("button").forEach(x => x.classList.remove("on")); sync(); };
+    const spd = document.getElementById("rdSpeed"), so = document.getElementById("rdSpeedOut");
+    spd.oninput = () => { rd.speed = +spd.value; so.textContent = "×" + spd.value; }; spd.oninput();
+    const cv = document.getElementById("rdCanvas"); let down = false;
+    const drop = e => { const [x, y] = toCanvas(cv, e); rdSeed(Math.floor(x), Math.floor(y), 5); };
+    cv.onpointerdown = e => { down = true; cv.setPointerCapture(e.pointerId); drop(e); };
+    cv.onpointermove = e => { if (down) drop(e); };
+    cv.onpointerup = cv.onpointercancel = () => down = false;
+    document.getElementById("rdReset").onclick = rdReset;
+    const pb = document.getElementById("rdPause");
+    pb.onclick = () => { rd.paused = !rd.paused; pb.textContent = rd.paused ? "계속" : "일시 정지"; };
+    sync(); rdReset(); TICK.pattern = rdTick;
+  }
+
+  const hexRGB = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const rgba = (h, a) => { const [r, g, b] = hexRGB(h); return `rgba(${r},${g},${b},${a})`; };
+
+  /* ============ LENS 1: 눈 결정 (라이터 모형) ============ */
+  const snow = { N: 100, beta: 0.4, gamma: 0.0001, alpha: 1, steps: 0, cells: 0, paused: false, done: false, speed: 20, maxS: 1 };
+  const SNOW_PRESETS = [["나뭇가지", 0.40, 0.0001], ["고사리", 0.55, 0.0020], ["부채", 0.50, 0.0030], ["별", 0.35, 0.0030], ["별 판", 0.20, 0.0100], ["육각판", 0.12, 0.0200]];
+  function snowSetup() {
+    const N = snow.N, M = 2 * N + 1, L = M * M;
+    Object.assign(snow, { M, s: new Float32Array(L), s2: new Float32Array(L), fz: new Uint8Array(L), rec: new Uint8Array(L), dist: new Int16Array(L) });
+    const inner = [];
+    for (let r = -N; r <= N; r++) for (let q = -N; q <= N; q++) {
+      const d = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)), idx = (r + N) * M + (q + N);
+      snow.dist[idx] = d; if (d < N) inner.push(idx);
+    }
+    snow.inner = Int32Array.from(inner);
+    const cv = document.getElementById("snowCanvas"), W = cv.width, sc = W / (2 * N + 3), c = W / 2;
+    snow.map = new Int32Array(W * W).fill(-1);
+    for (let py = 0; py < W; py++) for (let px = 0; px < W; px++) {
+      const x = (px + 0.5 - c) / sc, y = (py + 0.5 - c) / sc, rf = y / (Math.sqrt(3) / 2), qf = x - rf / 2, sf = -qf - rf;
+      let q = Math.round(qf), r = Math.round(rf), s = Math.round(sf);
+      const dq = Math.abs(q - qf), dr = Math.abs(r - rf), ds = Math.abs(s - sf);
+      if (dq > dr && dq > ds) q = -r - s; else if (dr > ds) r = -q - s;
+      if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= N) snow.map[py * W + px] = (r + N) * M + (q + N);
+    }
+    snow.img = cv.getContext("2d").createImageData(W, W);
+  }
+  function snowReset() {
+    const N = snow.N, M = snow.M, c = N * M + N;
+    snow.s.fill(snow.beta); snow.fz.fill(0); snow.rec.fill(0);
+    snow.s[c] = 1; snow.fz[c] = 1;
+    Object.assign(snow, { steps: 0, cells: 1, done: false, maxS: 1 });
+  }
+  function snowStep() {
+    const { s, s2, fz, rec, inner, M, dist } = snow, a12 = snow.alpha / 12, g = snow.gamma, edge = snow.N - 3;
+    for (let k = 0; k < inner.length; k++) {
+      const i = inner[k];
+      rec[i] = fz[i] || fz[i + 1] || fz[i - 1] || fz[i + M] || fz[i - M] || fz[i + 1 - M] || fz[i - 1 + M] ? 1 : 0;
+    }
+    for (let k = 0; k < inner.length; k++) {
+      const i = inner[k], r = rec[i];
+      const sum = (rec[i + 1] ? 0 : s[i + 1]) + (rec[i - 1] ? 0 : s[i - 1]) + (rec[i + M] ? 0 : s[i + M]) + (rec[i - M] ? 0 : s[i - M]) + (rec[i + 1 - M] ? 0 : s[i + 1 - M]) + (rec[i - 1 + M] ? 0 : s[i - 1 + M]);
+      const u = r ? 0 : s[i];
+      s2[i] = u + a12 * (sum - 6 * u) + (r ? s[i] + g : 0);
+    }
+    for (let k = 0; k < inner.length; k++) {
+      const i = inner[k]; s[i] = s2[i];
+      if (!fz[i] && s[i] >= 1) { fz[i] = 1; snow.cells++; if (dist[i] >= edge) snow.done = true; }
+      if (fz[i] && s[i] > snow.maxS) snow.maxS = s[i];
+    }
+    snow.steps++;
+  }
+  const ICE = [[255, 255, 255], [120, 235, 255], [20, 150, 255], [110, 40, 255], [190, 30, 255]];
+  function snowDraw() {
+    const cv = document.getElementById("snowCanvas"), ctx = cv.getContext("2d"), d = snow.img.data, map = snow.map, s = snow.s, fz = snow.fz, beta = snow.beta;
+    const span = Math.max(0.02, snow.maxS - 1);
+    for (let p = 0, o = 0; p < map.length; p++, o += 4) {
+      const i = map[p];
+      if (i < 0) { d[o] = 4; d[o + 1] = 5; d[o + 2] = 10; }
+      else if (fz[i]) {
+        const t = Math.min(0.999, Math.sqrt((s[i] - 1) / span)) * (ICE.length - 1), a = Math.floor(t), f = t - a, c0 = ICE[a], c1 = ICE[a + 1];
+        d[o] = c0[0] + (c1[0] - c0[0]) * f; d[o + 1] = c0[1] + (c1[1] - c0[1]) * f; d[o + 2] = c0[2] + (c1[2] - c0[2]) * f;
+      } else {
+        const v = Math.max(0, Math.min(1, s[i] / beta));
+        d[o] = 6 + 10 * v; d[o + 1] = 8 + 18 * v; d[o + 2] = 18 + 52 * v;
+      }
+      d[o + 3] = 255;
+    }
+    ctx.putImageData(snow.img, 0, 0);
+    document.getElementById("snowSteps").textContent = snow.steps.toLocaleString() + (snow.done ? " (완성!)" : "");
+    document.getElementById("snowCells").textContent = snow.cells.toLocaleString() + "칸";
+  }
+  function initSnow() {
+    snowSetup();
+    const box = document.getElementById("snowPresets"), bIn = document.getElementById("snowB"), gIn = document.getElementById("snowG");
+    const sync = () => { bIn.value = snow.beta; gIn.value = snow.gamma; document.getElementById("snowBOut").textContent = snow.beta.toFixed(2); document.getElementById("snowGOut").textContent = snow.gamma.toFixed(4); };
+    SNOW_PRESETS.forEach(([name, b, g], i) => {
+      const btn = document.createElement("button"); btn.textContent = name; if (i === 0) btn.classList.add("on");
+      btn.onclick = () => { snow.beta = b; snow.gamma = g; box.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === btn)); sync(); snowReset(); };
+      box.appendChild(btn);
+    });
+    const off = () => box.querySelectorAll("button").forEach(x => x.classList.remove("on"));
+    bIn.oninput = () => { snow.beta = +bIn.value; off(); sync(); };
+    gIn.oninput = () => { snow.gamma = +gIn.value; off(); sync(); };
+    bIn.onchange = gIn.onchange = snowReset;
+    const sp = document.getElementById("snowSpeed"), so = document.getElementById("snowSpeedOut");
+    sp.oninput = () => { snow.speed = +sp.value; so.textContent = "×" + sp.value; }; sp.oninput();
+    document.getElementById("snowGrow").onclick = snowReset;
+    const pb = document.getElementById("snowPause");
+    pb.onclick = () => { snow.paused = !snow.paused; pb.textContent = snow.paused ? "계속" : "일시 정지"; };
+    sync(); snowReset();
+    TICK.snow = () => { if (!snow.paused && !snow.done) for (let k = 0; k < snow.speed && !snow.done; k++) snowStep(); snowDraw(); };
+  }
+
+  /* ============ LENS 2: 클라드니 도형 ============ */
+  const ch = { idx: 5, P: 7000, field: null, audio: null };
+  const CH_MODES = (() => {
+    const list = [];
+    for (let n = 1; n <= 9; n++) for (let m = 0; m < n; m++) for (const sg of [1, -1]) list.push({ n, m, sg, k: n * n + m * m });
+    return list.sort((a, b) => a.k - b.k || b.sg - a.sg).slice(0, 30);
+  })();
+  const chZ = (md, x, y) => Math.cos(md.n * Math.PI * x) * Math.cos(md.m * Math.PI * y) + md.sg * Math.cos(md.m * Math.PI * x) * Math.cos(md.n * Math.PI * y);
+  const chHz = md => Math.round(38 * md.k);
+  function chSand() { ch.xs = new Float32Array(ch.P); ch.ys = new Float32Array(ch.P); for (let i = 0; i < ch.P; i++) { ch.xs[i] = Math.random(); ch.ys[i] = Math.random(); } }
+  function chFieldImg() {
+    const md = CH_MODES[ch.idx], G = 160, c = document.createElement("canvas"); c.width = c.height = G;
+    const x = c.getContext("2d"), img = x.createImageData(G, G);
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+      const z = chZ(md, (i + 0.5) / G, (j + 0.5) / G) / 2, o = (j * G + i) * 4, a = Math.min(1, Math.abs(z)) * 0.75;
+      const col = z > 0 ? [180, 77, 255] : [0, 229, 200];
+      img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255 * a;
+    }
+    x.putImageData(img, 0, 0); ch.field = c;
+  }
+  function chSetMode(i) {
+    ch.idx = i; const md = CH_MODES[i];
+    document.getElementById("chFreq").textContent = "약 " + chHz(md).toLocaleString() + " Hz";
+    document.getElementById("chModeName").textContent = `(${md.n}, ${md.m}) ${md.sg > 0 ? "더하기" : "빼기"} 모드`;
+    chFieldImg();
+    if (ch.audio) ch.audio.osc.frequency.setTargetAtTime(chHz(md), ch.audio.ctx.currentTime, 0.05);
+  }
+  function chSound(on) {
+    if (on && !ch.audio) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ctx = new AC(), osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = "sine"; osc.frequency.value = chHz(CH_MODES[ch.idx]); gain.gain.value = 0;
+      osc.connect(gain).connect(ctx.destination); osc.start(); gain.gain.setTargetAtTime(0.04, ctx.currentTime, 0.1);
+      ch.audio = { ctx, osc, gain };
+    } else if (!on && ch.audio) { ch.audio.ctx.close(); ch.audio = null; }
+  }
+  function chTick() {
+    const cv = document.getElementById("chCanvas"), ctx = cv.getContext("2d"), W = cv.width, pad = 28, S = W - 2 * pad, md = CH_MODES[ch.idx];
+    const g = ctx.createLinearGradient(0, 0, W, W); g.addColorStop(0, "#151827"); g.addColorStop(1, "#07080d");
+    ctx.fillStyle = "#04050a"; ctx.fillRect(0, 0, W, W);
+    ctx.fillStyle = g; ctx.fillRect(pad, pad, S, S);
+    ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 2; ctx.strokeRect(pad, pad, S, S);
+    if (document.getElementById("chField").checked && ch.field) { ctx.imageSmoothingEnabled = true; ctx.drawImage(ch.field, pad, pad, S, S); }
+    const xs = ch.xs, ys = ch.ys;
+    for (let it = 0; it < 4; it++) for (let i = 0; i < ch.P; i++) {
+      const a = Math.abs(chZ(md, xs[i], ys[i])) / 2, st = 0.03 * a + 0.0003;
+      const x = xs[i] + (Math.random() - 0.5) * 2 * st, y = ys[i] + (Math.random() - 0.5) * 2 * st;
+      xs[i] = x < 0 ? -x : x > 1 ? 2 - x : x; ys[i] = y < 0 ? -y : y > 1 ? 2 - y : y;
+    }
+    ctx.fillStyle = "#ffd23f";
+    for (let i = 0; i < ch.P; i++) ctx.fillRect(pad + xs[i] * S - 1, pad + ys[i] * S - 1, 2.2, 2.2);
+    ctx.fillStyle = "#ff2e88"; ctx.beginPath(); ctx.arc(W / 2, W / 2, 5, 0, 7); ctx.fill();
+  }
+  function initChladni() {
+    const r = document.getElementById("chMode");
+    r.max = CH_MODES.length - 1; r.value = ch.idx;
+    r.oninput = () => chSetMode(+r.value);
+    document.getElementById("chSand").onclick = chSand;
+    document.getElementById("chSound").onchange = e => chSound(e.target.checked);
+    LEAVE.chladni = () => { document.getElementById("chSound").checked = false; chSound(false); };
+    chSand(); chSetMode(ch.idx); TICK.chladni = chTick;
+  }
+
+  /* ============ 대문: 만화경이 흩어지며 이름이 나타남 ============ */
+  const gate = { el: null, cv: null, ctx: null, W: 0, H: 0, dpr: 1, phase: "idle", t0: 0, last: 0, rot: 0, beads: [], parts: [], ring: null, timers: [] };
+  const GATE_COLORS = ["#a64dff", "#2f8cff", "#00d9ff", "#2ee86a", "#ffd400", "#ff7a00", "#ff2e88", "#ff2a2a", "#6a4dff"];
+  const SCOPE_TIME = 2000;
+  function gateResize() {
+    const r = gate.cv.getBoundingClientRect(); if (!r.width) return;
+    gate.dpr = Math.min(2, window.devicePixelRatio || 1); gate.W = r.width; gate.H = r.height;
+    gate.cv.width = Math.round(r.width * gate.dpr); gate.cv.height = Math.round(r.height * gate.dpr);
+  }
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  function gateBeads() {
+    gate.beads = Array.from({ length: 30 }, () => ({
+      r: 0.06 + Math.pow(Math.random(), 0.8) * 0.96, a: Math.random() * Math.PI / 6, s: 0.03 + Math.random() * 0.09,
+      sides: pick([0, 3, 3, 4, 5, 6]), rot: Math.random() * 6.28, spin: (Math.random() - 0.5) * 0.03,
+      da: (Math.random() - 0.5) * 0.006, dr: (Math.random() - 0.5) * 0.002, col: pick(GATE_COLORS), alpha: 0.45 + Math.random() * 0.45
+    }));
+  }
+  function gateShape(ctx, x, y, s, sides, rot) {
+    ctx.beginPath();
+    if (!sides) { ctx.arc(x, y, s, 0, 7); return; }
+    for (let i = 0; i < sides; i++) { const a = rot + i * 2 * Math.PI / sides; i ? ctx.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s) : ctx.moveTo(x + Math.cos(a) * s, y + Math.sin(a) * s); }
+    ctx.closePath();
+  }
+  function gateStart() {
+    gate.timers.forEach(clearTimeout); gate.timers = [];
+    gate.el.classList.remove("show-title", "done");
+    document.body.classList.add("intro");
+    gateBeads(); gate.parts = []; gate.ring = null; gate.rot = Math.random() * 6;
+    gate.phase = "scope"; gate.t0 = gate.last = performance.now();
+  }
+  function gateAmbient() {
+    gate.parts = Array.from({ length: 46 }, () => {
+      const s0 = 4 + Math.random() * 14;
+      return { x: Math.random() * gate.W, y: Math.random() * gate.H, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+        s: s0, s0, sides: pick([0, 3, 3, 4, 5, 6]), rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.01, col: pick(GATE_COLORS), alpha: 0.2, stay: true };
+    });
+  }
+  function gateFinal() {
+    gate.timers.forEach(clearTimeout); gate.timers = [];
+    gate.el.classList.add("instant", "show-title", "done");
+    requestAnimationFrame(() => requestAnimationFrame(() => gate.el.classList.remove("instant")));
+    document.body.classList.remove("intro");
+    if (gate.phase !== "ambient") { gate.ring = null; gateAmbient(); }
+    gate.phase = "ambient";
+  }
+  function gateScatter(cx, cy, R) {
+    gate.parts = [];
+    for (let k = 0; k < 6; k++) for (const m of [1, -1]) {
+      const th = gate.rot + k * Math.PI / 3, c = Math.cos(th), sn = Math.sin(th);
+      for (const b of gate.beads) {
+        const lx = b.r * R * Math.cos(b.a), ly = m * b.r * R * Math.sin(b.a);
+        const x = cx + lx * c - ly * sn, y = cy + lx * sn + ly * c, d = Math.hypot(x - cx, y - cy) || 1;
+        const sp = 1.2 + Math.random() * 2.5 + d / R * 4, s0 = b.s * R;
+        gate.parts.push({ x, y, vx: (x - cx) / d * sp - (y - cy) / d * 1.2, vy: (y - cy) / d * sp + (x - cx) / d * 1.2,
+          s: s0, s0, sides: b.sides, rot: m * b.rot + th, vr: (Math.random() - 0.5) * 0.16, col: b.col, alpha: b.alpha, stay: Math.random() < 0.12 });
+      }
+    }
+    gate.ring = { r: R, alpha: 1 };
+    gate.phase = "scatter";
+    const later = (ms, fn) => gate.timers.push(setTimeout(fn, ms));
+    later(250, () => gate.el.classList.add("show-title"));
+    later(2300, () => { gate.el.classList.add("done"); document.body.classList.remove("intro"); });
+  }
+  function gateTick() {
+    const now = performance.now(), f = Math.min(3, (now - gate.last) / 16.7); gate.last = now;
+    const ctx = gate.ctx, W = gate.W, H = gate.H, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.44;
+    if (!W) { gateResize(); return; }
+    ctx.setTransform(gate.dpr, 0, 0, gate.dpr, 0, 0);
+    if (gate.phase === "scope") {
+      const t = (now - gate.t0) / SCOPE_TIME;
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.fillStyle = "#04050a"; ctx.fillRect(0, 0, W, H);
+      gate.rot += (0.004 + 0.035 * Math.pow(Math.min(1, t), 3)) * f;
+      const open = Math.min(1, t * 2.5), scale = 0.8 + 0.2 * (1 - Math.pow(1 - open, 3));
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(scale, scale); ctx.globalAlpha = open;
+      const bg = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+      bg.addColorStop(0, "#1d1540"); bg.addColorStop(1, "#07060f");
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+      for (const b of gate.beads) {
+        b.a += b.da * f; if (b.a < -0.12 || b.a > Math.PI / 6 + 0.12) b.da *= -1;
+        b.r += b.dr * f; if (b.r < 0.04 || b.r > 1.02) b.dr *= -1;
+        b.rot += b.spin * f;
+      }
+      for (let k = 0; k < 6; k++) for (const m of [1, -1]) {
+        ctx.save(); ctx.rotate(gate.rot + k * Math.PI / 3); ctx.scale(1, m);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, -0.003, Math.PI / 6 + 0.003); ctx.closePath(); ctx.clip();
+        ctx.globalCompositeOperation = "lighter";
+        for (const b of gate.beads) {
+          ctx.globalAlpha = b.alpha * open; ctx.fillStyle = b.col;
+          gateShape(ctx, b.r * R * Math.cos(b.a), b.r * R * Math.sin(b.a), b.s * R, b.sides, b.rot); ctx.fill();
+          ctx.globalAlpha = 0.3 * open; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = open;
+      ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(0, 0, R + 7, 0, 7); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.3)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
+      ctx.restore();
+      if (t >= 1) gateScatter(cx, cy, R);
+      return;
+    }
+    // 흩어짐 / 잔잔한 배경
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+    ctx.fillStyle = gate.phase === "scatter" ? "rgba(4,5,10,.3)" : "#04050a"; ctx.fillRect(0, 0, W, H);
+    if (gate.ring) {
+      gate.ring.r *= 1 + 0.035 * f; gate.ring.alpha -= 0.03 * f;
+      if (gate.ring.alpha <= 0) gate.ring = null;
+      else { ctx.globalAlpha = gate.ring.alpha; ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, gate.ring.r, 0, 7); ctx.stroke(); }
+    }
+    ctx.globalCompositeOperation = "lighter";
+    let moving = 0;
+    gate.parts = gate.parts.filter(p => {
+      if (p.stay) {
+        const damp = Math.pow(0.95, f);
+        if (Math.hypot(p.vx, p.vy) > 0.3) { p.vx *= damp; p.vy *= damp; }
+        else { p.vx += (Math.random() - 0.5) * 0.02; p.vy += (Math.random() - 0.5) * 0.02; }
+        p.alpha += (0.2 - p.alpha) * 0.03 * f; p.s += (p.s0 * 0.5 - p.s) * 0.02 * f;
+        p.vr *= Math.pow(0.98, f); if (Math.abs(p.vr) < 0.004) p.vr = p.vr < 0 ? -0.004 : 0.004;
+        const m = p.s + 10;
+        if (p.x < -m) p.x = W + m; if (p.x > W + m) p.x = -m; if (p.y < -m) p.y = H + m; if (p.y > H + m) p.y = -m;
+      } else {
+        const acc = 1 + 0.025 * f; p.vx *= acc; p.vy *= acc; p.alpha -= 0.011 * f;
+        if (p.alpha <= 0 || p.x < -200 || p.x > W + 200 || p.y < -200 || p.y > H + 200) return false;
+        moving++;
+      }
+      p.x += p.vx * f; p.y += p.vy * f; p.rot += p.vr * f;
+      ctx.globalAlpha = Math.max(0, p.alpha); ctx.fillStyle = p.col;
+      gateShape(ctx, p.x, p.y, p.s, p.sides, p.rot); ctx.fill();
+      ctx.globalAlpha = Math.max(0, p.alpha) * 0.4; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke();
+      return true;
+    });
+    if (gate.phase === "scatter" && !moving && !gate.ring) gate.phase = "ambient";
+  }
+  function initGate() {
+    gate.el = document.getElementById("gate"); gate.cv = document.getElementById("gateCanvas"); gate.ctx = gate.cv.getContext("2d");
+    gateResize(); window.addEventListener("resize", gateResize);
+    gate.el.addEventListener("click", e => {
+      if (e.target.closest("button")) return;
+      if (gate.phase === "scope" || gate.phase === "scatter") gateFinal();
+    });
+    document.getElementById("gateReplay").onclick = () => { window.scrollTo(0, 0); gateStart(); };
+    document.getElementById("gateDown").onclick = () => window.scrollTo({ top: document.getElementById("homeBody").offsetTop - 70, behavior: "smooth" });
+    TICK.home = gateTick;
+    LEAVE.home = () => { if (gate.phase === "scope" || gate.phase === "scatter") gateFinal(); };
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (LANDING === "home" && !reduce) gateStart(); else gateFinal();
+  }
+
+  const INIT = { home: initGate, kaleido: initKaleido, viewer: initViewer, snow: initSnow, orbital: initOrbital, chladni: initChladni, pattern: initPattern };
+  const setHdr = () => document.documentElement.style.setProperty("--hdr", document.querySelector("header").offsetHeight + "px");
+  setHdr(); window.addEventListener("resize", setHdr);
+  const LANDING = location.hash.slice(1) || "home";
+  showPage(location.hash.slice(1), false);
+  </script>
+</body>
+</html>
